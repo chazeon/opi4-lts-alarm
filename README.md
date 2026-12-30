@@ -16,13 +16,24 @@ Notes, patches and package recipes for running Arch Linux ARM with its stock mai
 
 ## Pages
 
-1. [Install Arch Linux ARM](docs/install-boot.md)
+**Before you start**
+
+1. [Heat and power](docs/heat-power.md)
 2. [Serial console](docs/serial.md)
-3. [U-Boot, boot chain and slot selection](docs/u-boot.md)
-4. [Kernel and device tree](docs/kernel-dtb.md)
-5. [Firmware](docs/firmware.md)
-6. [Wi-Fi and Bluetooth](docs/wifi-bluetooth.md)
-7. [Heat and power](docs/heat-power.md)
+
+**Set up**
+
+3. [Install Arch Linux ARM](docs/install-boot.md)
+4. [Firmware](docs/firmware.md)
+5. [Wi-Fi and Bluetooth](docs/wifi-bluetooth.md)
+
+**How it works**
+
+6. [Kernel and device tree](docs/kernel-dtb.md)
+7. [U-Boot, boot chain and slot selection](docs/u-boot.md) (optional; the Armbian loader works)
+
+**Status**
+
 8. [Known issues and untested parts](docs/known-issues.md)
 9. [Upstream status and contributing](docs/contributing.md)
 
