@@ -13,7 +13,7 @@ jobs:
     name: PKGBUILD and shell scripts
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: bash -n and shellcheck
         run: |
           set -eu
@@ -26,11 +26,12 @@ jobs:
     name: ruff and unit tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Install e2fsprogs
         run: sudo apt-get update && sudo apt-get install -y e2fsprogs
       - uses: astral-sh/ruff-action@v3
         with:
+          version: "0.17.8"
           args: check scripts
       - name: Unit tests
         env:
@@ -41,7 +42,7 @@ jobs:
     name: Relative links and anchors
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: python3 scripts/check-links.py
 
   dtb:
@@ -49,7 +50,7 @@ jobs:
     runs-on: ubuntu-latest
     container: archlinux:base-devel
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Install dtc and a build user
         run: |
           pacman -Syu --noconfirm --needed dtc curl

@@ -90,9 +90,9 @@ def check_target(source: Path, number: int, dest: str) -> str | None:
         return f"{where}: link leaves the repository: {dest}"
     if not target.exists():
         return f"{where}: missing target: {dest}"
-    if fragment and target.is_file() and target.suffix.lower() == ".md":
-        if fragment not in anchors(target):
-            return f"{where}: missing anchor: {dest}"
+    is_markdown = target.is_file() and target.suffix.lower() == ".md"
+    if fragment and is_markdown and fragment not in anchors(target):
+        return f"{where}: missing anchor: {dest}"
     return None
 
 
