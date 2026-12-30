@@ -1,0 +1,60 @@
+name: check
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  shell:
+    name: PKGBUILD and shell scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: bash -n and shellcheck
+        run: |
+          set -eu
+          files=$(git ls-files '*.sh' 'PKGBUILD' '*/PKGBUILD')
+          for f in $files; do bash -n "$f"; done
+          # PKGBUILD variables are read by makepkg (SC2034), set by makepkg (SC2154).
+          shellcheck -s bash -e SC2034,SC2154,SC2164 $files
+
+  python:
+    name: ruff and unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install e2fsprogs
+        run: sudo apt-get update && sudo apt-get install -y e2fsprogs
+      - uses: astral-sh/ruff-action@v3
+        with:
+          args: check scripts
+      - name: Unit tests
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: python3 -m unittest discover -s scripts
+
+  links:
+    name: Relative links and anchors
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/check-links.py
+
+  dtb:
+    name: Build orangepi4-lts-dtb
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dtc and a build user
+        run: |
+          pacman -Syu --noconfirm --needed dtc curl
+          useradd -m builder
+          cp -r pkgbuild/orangepi4-lts-dtb /tmp/dtb
+          chown -R builder /tmp/dtb
+      - name: makepkg
+        run: runuser -u builder -- env HOME=/home/builder bash -c 'cd /tmp/dtb && makepkg --noconfirm -f'
