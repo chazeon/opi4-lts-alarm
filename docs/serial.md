@@ -8,7 +8,7 @@ Check that the adapter signals are **3.3 V TTL**. The debug port is a separate *
 
 ![Wiring between a CH340 adapter and the board's debug header](images/serial-wiring.svg)
 
-The adapter drawn is the common HW-597 layout and the colours are only examples. Check the labels on your own adapter.
+The drawing shows the adapter and wire colours we used: an HW-597 module with orange for ground, red from the adapter's RXD and brown from its TXD. Your wires may differ, so go by the pin labels.
 
 | USB adapter | Board |
 | --- | --- |
