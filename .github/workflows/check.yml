@@ -51,11 +51,29 @@ jobs:
     container: archlinux:base-devel
     steps:
       - uses: actions/checkout@v5
+      - name: Cache downloaded sources
+        uses: actions/cache@v4
+        with:
+          path: /tmp/srcdest
+          key: dtb-sources-${{ hashFiles('pkgbuild/orangepi4-lts-dtb/PKGBUILD') }}
       - name: Install dtc and a build user
         run: |
           pacman -Syu --noconfirm --needed dtc curl
           useradd -m builder
           cp -r pkgbuild/orangepi4-lts-dtb /tmp/dtb
-          chown -R builder /tmp/dtb
+          mkdir -p /tmp/srcdest
+          chown -R builder /tmp/dtb /tmp/srcdest
       - name: makepkg
-        run: runuser -u builder -- env HOME=/home/builder bash -c 'cd /tmp/dtb && makepkg --noconfirm -f'
+        run: |
+          # The source files are fetched one by one and a download can be refused.
+          for try in 1 2 3; do
+            if runuser -u builder -- env HOME=/home/builder SRCDEST=/tmp/srcdest \
+              bash -c 'cd /tmp/dtb && makepkg --noconfirm -f' > /tmp/makepkg.log 2>&1; then
+              cat /tmp/makepkg.log
+              exit 0
+            fi
+            cat /tmp/makepkg.log
+            echo "::warning::makepkg attempt $try: $(grep -E 'ERROR|curl:' /tmp/makepkg.log | tr '\n' ' ' | cut -c1-300)"
+            sleep $((try * 30))
+          done
+          exit 1
