@@ -19,7 +19,7 @@ Notes, patches and package recipes for running Arch Linux ARM with its stock mai
 **Before you start**
 
 1. [Heat and power](docs/heat-power.md)
-2. [Serial console](docs/serial.md)
+2. [Serial console](docs/serial.md) and [what a boot looks like](docs/boot-log.md)
 
 **Set up**
 
