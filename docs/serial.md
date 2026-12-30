@@ -4,7 +4,7 @@ We used a CH340 USB adapter and picocom at **1500000 baud, 8N1, no flow control*
 
 ## Connect with power off
 
-Check that the adapter signals are **3.3 V TTL**. The debug port is a separate **3-pin header** (GND, RX, TX) next to the large GPIO header, not the UART pins on that header. See §2.13.1 (p. 49) of a [third-party copy of the Orange Pi 4 LTS user manual](https://manuals.plus/m/81eb46d2df6b40a773f6b61fed3714184dae6ebd7e9a5664b5307da6121d38da_optim.pdf#page=55) and follow its diagram or the board silkscreen for pin order. [MainsailOS](https://docs.mainsail.xyz/mainsailos/supported-sbcs/orange-pi-4-lts/) has a page for the board too.
+Check that the adapter signals are **3.3 V TTL**. The debug port is a separate **3-pin header** beside the large GPIO header, not the UART pins on that header. Starting from the board's corner, the pins are **GND, RXD, TXD**, as pictured in §2.13.1 (page 49) of the [Orange Pi 4 LTS user manual](https://manuals.plus/m/81eb46d2df6b40a773f6b61fed3714184dae6ebd7e9a5664b5307da6121d38da_optim.pdf#page=55). This is a third-party copy of Orange Pi's manual.
 
 | USB adapter | Board |
 | --- | --- |
@@ -40,7 +40,7 @@ Linux version 7.4.0-4-aarch64-ARCH
 
 ## Troubleshooting
 
-- **Old USB adapter** — Some cannot run at 1500000 baud; the original CP2102 stops near 1 Mbaud. We used a CH340. FT232R and CP2102N are rated for this speed but were not tried here.
+- **Old USB adapter** — Not every adapter manages 1500000 baud. The manual recommends a CH340 and reports the CP2102 failing on Windows 10 and Ubuntu 18.04 and 20.04. We used a CH340.
 - **Silent or garbled** — Check the device again after USB reconnects, common ground and crossed signals. Close any second reader.
 - **Output but no input** — Check adapter TX to board RX. If `Starting kernel` appeared, the interrupt window has passed. [Power off fully](install-boot.md#do-not-warm-reboot) before trying again.
 - **Linux goes quiet** — Check `console=ttyS2,1500000` in the selected extlinux entry.
