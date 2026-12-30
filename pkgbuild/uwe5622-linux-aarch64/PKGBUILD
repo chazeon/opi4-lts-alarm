@@ -3,21 +3,29 @@
 pkgname=uwe5622-linux-aarch64
 _revision=9b462ae09f8ed9ec48ad1ed986b3b1f0f0f6d2d0
 pkgver=20261222.${_revision:0:7}
-pkgrel=1
+pkgrel=2
 pkgdesc='UWE5622 Wi-Fi and Bluetooth modules for the Orange Pi 4 LTS'
 arch=(aarch64)
 url=https://github.com/armbian/drivers
 license=(GPL-2.0-only)
 depends=(kmod)
-makedepends=(linux-aarch64-headers)
+makedepends=(linux-aarch64-headers patch)
 optdepends=('bluez-utils: btattach, used by opi4-btattach.service')
 options=(!strip !debug !lto !buildflags)
 source=("armbian-drivers-$_revision.tar.gz::$url/archive/$_revision.tar.gz"
         opi4-btattach.service
-        opi4-wifi.service)
+        opi4-uwe5622.conf
+        0001-defer-probe-until-sdio-card.patch)
 sha256sums=('734d6227b48bc45b6703d35975a4f0b737d3aa747c0afe57b341a3530666c43a'
             '90013a742b8bfa005268b999adb65d650aea6de2baf7c356c1453ae7ef32aeab'
-            '13e73937b661e8ca20661cb34b23deb16efac670c83a664b06f11fd0b25deb67')
+            '7d45eacfd91e75ca8ddc4710dcb08842e1f8b1588a57c8dc0a50ced2c569f498'
+            '92767d8652238865613a8a481e22165930337f8a69698c4cf72abe838ad4d29e')
+
+prepare() {
+    # The patch paths are relative to the driver's uwe5622/ directory.
+    cd "$srcdir/drivers-$_revision/uwe5622"
+    patch -Np1 -i "$srcdir/0001-defer-probe-until-sdio-card.patch"
+}
 
 _kbuild() {
     local f
@@ -49,6 +57,6 @@ package() {
     cd "drivers-$_revision/uwe5622"
     install -Dm644 -t "$pkgdir/usr/lib/modules/$release/updates" \
         unisocwcn/uwe5622_bsp_sdio.ko unisocwifi/sprdwl_ng.ko tty-sdio/sprdbt_tty.ko
-    install -Dm644 -t "$pkgdir/usr/lib/systemd/system" \
-        "$srcdir/opi4-btattach.service" "$srcdir/opi4-wifi.service"
+    install -Dm644 -t "$pkgdir/usr/lib/systemd/system" "$srcdir/opi4-btattach.service"
+    install -Dm644 "$srcdir/opi4-uwe5622.conf" "$pkgdir/usr/lib/modules-load.d/opi4-uwe5622.conf"
 }

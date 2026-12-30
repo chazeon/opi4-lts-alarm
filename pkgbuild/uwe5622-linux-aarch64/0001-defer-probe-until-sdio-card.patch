@@ -1,0 +1,179 @@
+Defer the UWE5622 Wi-Fi probe until the SDIO card is present, instead of
+queueing a command that later crashes the kernel.
+
+The SDIO scan timeout now returns -EPROBE_DEFER on Rockchip boards, and the
+power-on path (chip_power_on, marlin_set_power, start_marlin) returns the
+error instead of reporting success. sdiohal_list_push() refuses TX while the
+card is absent, and a failed Wi-Fi start is unwound with stop_marlin().
+
+Tested: one boot with these patched modules and only sprdwl_ng loaded at
+start; the scan returned 15 networks and Bluetooth came up later without an
+Oops. Not tested: connecting, repeat boots, pairing.
+
+License: GPL-2.0 (same as the upstream armbian/drivers tree).
+Applies with: patch -Np1 in drivers-<rev>/uwe5622.
+
+diff -ruN a/unisocwcn/platform/wcn_boot.c b/unisocwcn/platform/wcn_boot.c
+--- a/unisocwcn/platform/wcn_boot.c
++++ b/unisocwcn/platform/wcn_boot.c
+@@ -3275,7 +3275,8 @@
+ #ifdef CONFIG_CPLOG_DEBUG
+ 		wcn_debug_init();
+ #endif
+-		sprdwcn_bus_runtime_get();
++		if (sprdwcn_bus_runtime_get() < 0)
++			return;
+ 
+ #ifndef CONFIG_WCND
+ 		get_cp2_version();
+@@ -3398,6 +3399,8 @@
+  */
+ int chip_power_on(int subsys)
+ {
++	int ret;
++
+ 	WCN_DEBUG("%s\n", __func__);
+ 
+ #ifndef CONFIG_WCN_PCIE
+@@ -3416,7 +3419,9 @@
+ 
+ 
+ #ifndef CONFIG_WCN_PCIE
+-	sprdwcn_bus_rescan();
++	ret = sprdwcn_bus_rescan();
++	if (ret < 0)
++		return ret;
+ 	if (wait_for_completion_timeout(&marlin_dev->carddetect_done,
+ 		msecs_to_jiffies(CARD_DETECT_WAIT_MS)) == 0) {
+ 		WCN_ERR("wait SDIO rescan card time out\n");
+@@ -3580,6 +3585,7 @@
+ static int marlin_set_power(int subsys, int val)
+ {
+ 	unsigned long timeleft;
++	int ret = 0;
+ 
+ 	WCN_DEBUG("mutex_lock\n");
+ 	mutex_lock(&marlin_dev->power_lock);
+@@ -3610,7 +3616,8 @@
+ 		marlin_dev->first_power_on_flag++;
+ 		if (marlin_dev->first_power_on_flag == 1) {
+ 			WCN_INFO("the first power on start\n");
+-			if (chip_power_on(subsys) < 0) {
++			ret = chip_power_on(subsys);
++			if (ret < 0) {
+ 				WCN_ERR("chip power on fail\n");
+ 				goto out;
+ 			}
+@@ -3715,7 +3722,8 @@
+ 		/* 5. when GNSS close, marlin close.no module to power on */
+ 		else {
+ 			WCN_INFO("no module to power on, start to power on\n");
+-			if (chip_power_on(subsys) < 0) {
++			ret = chip_power_on(subsys);
++			if (ret < 0) {
+ 				WCN_ERR("chip power on fail\n");
+ 				goto out;
+ 			}
+@@ -3835,7 +3843,15 @@
+ 	return 0;
+ 
+ out:
+-	sprdwcn_bus_runtime_put();
++	if (ret < 0) {
++		marlin_dev->first_power_on_flag--;
++		marlin_chip_en(false, false);
++	} else {
++		sprdwcn_bus_runtime_put();
++	}
++	if (subsys == MARLIN_WIFI)
++		marlin_dev->wifi_need_download_ini_flag = 0;
++	marlin_dev->download_finish_flag = 0;
+ #ifdef CONFIG_MEM_PD
+ 	mem_pd_poweroff_deinit();
+ #endif
+@@ -3848,7 +3864,7 @@
+ 	WCN_DEBUG("mutex_unlock\n");
+ 	mutex_unlock(&marlin_dev->power_lock);
+ 
+-	return -1;
++	return ret < 0 ? ret : -ETIMEDOUT;
+ 
+ check_power_state_notify:
+ 	power_state_notify_or_not(subsys, val);
+@@ -4018,6 +4034,8 @@
+ 
+ 	return 0;
+ #else
++	int ret;
++
+ 	WCN_INFO("%s [%s]\n", __func__, strno(subsys));
+ 	if (sprdwcn_bus_get_carddump_status() != 0) {
+ 		WCN_ERR("%s SDIO card dump\n", __func__);
+@@ -4038,7 +4056,9 @@
+ 			/* not need write cali */
+ 			marlin_dev->wifi_need_download_ini_flag = 2;
+ 	}
+-	marlin_set_power(subsys, true);
++	ret = marlin_set_power(subsys, true);
++	if (ret)
++		return ret;
+ 
+ #ifdef CONFIG_MEM_PD
+ 	return mem_pd_mgr(subsys, true);
+diff -ruN a/unisocwcn/sdio/sdiohal_common.c b/unisocwcn/sdio/sdiohal_common.c
+--- a/unisocwcn/sdio/sdiohal_common.c
++++ b/unisocwcn/sdio/sdiohal_common.c
+@@ -1216,6 +1216,8 @@
+ 	}
+ 
+ 	if (channel < SDIO_CHN_TX_NUM) {
++		if (!WCN_CARD_EXIST(&p_data->xmit_cnt))
++			return -ENODEV;
+ 		if (!atomic_read(&p_data->flag_resume)) {
+ 			sdiohal_err("%s chn=%d, in suspend, can't send data\n",
+ 				    __func__, channel);
+diff -ruN a/unisocwcn/sdio/sdiohal_main.c b/unisocwcn/sdio/sdiohal_main.c
+--- a/unisocwcn/sdio/sdiohal_main.c
++++ b/unisocwcn/sdio/sdiohal_main.c
+@@ -2334,6 +2334,7 @@
+ 	sdiohal_lock_scan_ws();
+ 	sdiohal_resume_check();
+ 	init_completion(&p_data->scan_done);
++	init_completion(&p_data->remove_done);
+ 	ret = sdio_register_driver(&sdiohal_driver);
+ 	if (ret != 0) {
+ 		sdiohal_err("sdio_register_driver error :%d\n", ret);
+@@ -2344,7 +2345,7 @@
+ 		sdiohal_unlock_scan_ws();
+ 		sdio_unregister_driver(&sdiohal_driver);
+ 		sdiohal_err("wait scan card time out\n");
+-		return -ENODEV;
++		return IS_ENABLED(CONFIG_RK_BOARD) ? -EPROBE_DEFER : -ENODEV;
+ 	}
+ 	if (!p_data->sdio_dev_host) {
+ 		sdiohal_unlock_scan_ws();
+diff -ruN a/unisocwifi/wl_core.c b/unisocwifi/wl_core.c
+--- a/unisocwifi/wl_core.c
++++ b/unisocwifi/wl_core.c
+@@ -607,10 +607,9 @@
+ 	int ret;
+ 	u8 i;
+ 
+-	if (start_marlin(MARLIN_WIFI)) {
+-		wl_err("%s power on chipset failed\n", __func__);
+-		return -ENODEV;
+-	}
++	ret = start_marlin(MARLIN_WIFI);
++	if (ret)
++		return dev_err_probe(&pdev->dev, ret, "WCN startup failed\n");
+ 
+ 	intf = kzalloc(sizeof(*intf), GFP_ATOMIC);
+ 	if (!intf) {
+@@ -720,6 +719,7 @@
+ err_core_create:
+ 	kfree(intf);
+ err:
++	stop_marlin(MARLIN_WIFI);
+ 	return ret;
+ }
+ 

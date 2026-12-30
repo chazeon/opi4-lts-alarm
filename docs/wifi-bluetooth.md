@@ -11,13 +11,15 @@ pacman -S --needed base-devel linux-aarch64-headers bluez bluez-utils iw wpa_sup
 cd pkgbuild/uwe5622-linux-aarch64
 makepkg                                  # as a normal user
 pacman -U uwe5622-linux-aarch64-*.pkg.tar.*
-systemctl enable bluetooth.service opi4-btattach.service opi4-wifi.service
+systemctl enable bluetooth.service opi4-btattach.service
 poweroff
 ```
 
+The package applies `0001-defer-probe-until-sdio-card.patch` to the driver source in `prepare()`, installs `opi4-uwe5622.conf` to `/usr/lib/modules-load.d/` so Wi-Fi loads at boot, and installs `opi4-btattach.service`. There is no Wi-Fi service.
+
 Install the firmware before the next start: `python3 scripts/extract-firmware.py --help`.
 
-**Build check:** the recipe built and installed cleanly with `linux-aarch64-headers` 7.4-4 and GCC 16.1.1 in an Arch Linux ARM system under QEMU emulation. **Modules from this recipe have not been loaded on a board.** The results below used a cross-build of the same source with GCC 16.2.0.
+**Build check:** the recipe built and installed cleanly with `linux-aarch64-headers` 7.4-4 and GCC 16.1.1 in an Arch Linux ARM system under QEMU emulation. Its modules loaded on one board (see Load order). The connection results below used an earlier cross-build of the unpatched source with GCC 16.2.0.
 
 The recipe passes these to the kernel build:
 
@@ -32,12 +34,14 @@ The stock kernel already has what the driver uses: `CFG80211`, `RFKILL`, `BT` an
 
 ## Load order
 
-Bluetooth first, then Wi-Fi. Loading `sprdwl_ng` early through `modules-load.d` made its first command time out (`WIFI_CMD_SYNC_VERSION`), and reloading did not recover it. The two units do this:
+Wi-Fi no longer waits for Bluetooth. `/usr/lib/modules-load.d/opi4-uwe5622.conf` loads `reset_gpio`, then `sprdwl_ng`. `opi4-btattach.service` starts Bluetooth (`btattach -B /dev/ttyBT0 -P h4`).
 
-1. `opi4-btattach.service` loads the modules and runs `btattach -B /dev/ttyBT0 -P h4`.
-2. `opi4-wifi.service` waits for `hci0`, then loads `sprdwl_ng`.
+Why this changed: loading `sprdwl_ng` before the SDIO card was ready left a Wi-Fi command queued. When Bluetooth later started, the BSP TX thread crashed, and reloading the modules did not recover it. Two changes were tested, each in one boot:
 
-**Update:** the order is a workaround, not a requirement. The failure comes from loading Wi-Fi before the SDIO slot is ready, apparently because the `reset_gpio` module loads late. In one boot, listing `reset_gpio` before `sprdwl_ng` in `/etc/modules-load.d/` brought Wi-Fi up at 8 seconds with no Bluetooth; it could scan, but connecting was not tried. The package still uses the two units.
+- **Config:** `reset_gpio` listed before `sprdwl_ng`. Wi-Fi came up at about 8 seconds with no Bluetooth, and a scan worked. Connecting was not tried. That `reset_gpio` loads late is a hypothesis.
+- **Patch** (`0001-defer-probe-until-sdio-card.patch`): with patched modules and `sprdwl_ng` loaded alone, the first three scans timed out and were deferred. The card came up at about 24 seconds and the scan returned 15 networks. Bluetooth started afterwards with no Oops.
+
+The package with both changes was then built and installed. On three cold boots of one board, `wlan0` and `hci0` were present, a scan found 13 to 15 networks, and there was no Oops or scan timeout. Connecting to a network was not tested with this package.
 
 If the chip gets stuck, remove power. Unloading and reloading the modules did not help.
 
