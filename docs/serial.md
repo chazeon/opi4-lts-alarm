@@ -6,6 +6,10 @@ We used a CH340 USB adapter and picocom at **1500000 baud, 8N1, no flow control*
 
 Check that the adapter signals are **3.3 V TTL**. The debug port is a separate **3-pin header** beside the large GPIO header, not the UART pins on that header. Starting from the board's corner, the pins are **GND, RXD, TXD**, as pictured in §2.13.1 (page 49) of the [Orange Pi 4 LTS user manual](https://manuals.plus/m/81eb46d2df6b40a773f6b61fed3714184dae6ebd7e9a5664b5307da6121d38da_optim.pdf#page=55). This is a third-party copy of Orange Pi's manual.
 
+![Wiring between a CH340 adapter and the board's debug header](images/serial-wiring.svg)
+
+The adapter drawn is the common HW-597 layout and the colours are only examples. Check the labels on your own adapter.
+
 | USB adapter | Board |
 | --- | --- |
 | GND | GND |
