@@ -31,13 +31,14 @@ Notes, patches and package recipes for running Arch Linux ARM with its stock mai
 
 **How it works**
 
-6. [Kernel and device tree](docs/kernel-dtb.md)
-7. [U-Boot, boot chain and slot selection](docs/u-boot.md) (optional; the Armbian loader works)
+6. [Hardware and chips](docs/hardware.md)
+7. [Kernel and device tree](docs/kernel-dtb.md)
+8. [U-Boot, boot chain and slot selection](docs/u-boot.md) (optional; the Armbian loader works)
 
 **Status**
 
-8. [Known issues and untested parts](docs/known-issues.md)
-9. [Upstream status and contributing](docs/contributing.md)
+9. [Known issues and untested parts](docs/known-issues.md)
+10. [Upstream status and contributing](docs/contributing.md)
 
 ## Files
 
