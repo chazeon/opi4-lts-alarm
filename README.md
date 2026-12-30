@@ -15,16 +15,19 @@ Notes, patches and package recipes for running Arch Linux ARM with its stock mai
 
 ## Pages
 
-1. [Install and boot chain](docs/install-boot.md)
-2. [Kernel and device tree](docs/kernel-dtb.md)
-3. [Firmware](docs/firmware.md)
-4. [Wi-Fi and Bluetooth](docs/wifi-bluetooth.md)
-5. [Heat and power](docs/heat-power.md)
-6. [Known issues and untested parts](docs/known-issues.md)
-7. [Upstream status and contributing](docs/contributing.md)
+1. [Install Arch Linux ARM](docs/install-boot.md)
+2. [Serial console](docs/serial.md)
+3. [U-Boot, boot chain and slot selection](docs/u-boot.md)
+4. [Kernel and device tree](docs/kernel-dtb.md)
+5. [Firmware](docs/firmware.md)
+6. [Wi-Fi and Bluetooth](docs/wifi-bluetooth.md)
+7. [Heat and power](docs/heat-power.md)
+8. [Known issues and untested parts](docs/known-issues.md)
+9. [Upstream status and contributing](docs/contributing.md)
 
 ## Files
 
+- [`pkgbuild/uboot-orangepi4-lts`](pkgbuild/uboot-orangepi4-lts/build.sh) builds the RAM trial and the single U-Boot copy used on eMMC.
 - [`pkgbuild/orangepi4-lts-dtb`](pkgbuild/orangepi4-lts-dtb/PKGBUILD): the device tree, including the Wi-Fi and Bluetooth nodes.
 - [`pkgbuild/uwe5622-linux-aarch64`](pkgbuild/uwe5622-linux-aarch64/PKGBUILD): the UWE5622 kernel modules and two systemd units.
 - [`scripts/extract-firmware.py`](scripts/extract-firmware.py): collects the vendor firmware, which is not included here.
@@ -34,6 +37,7 @@ Notes, patches and package recipes for running Arch Linux ARM with its stock mai
 ## Licences
 
 - The board DTS is `GPL-2.0+ or MIT`. Its header names the copyright holders (Rockchip, Akash Gajjar, Armbian). The kernel files it includes are downloaded at build time and keep their own licences.
+- The U-Boot supplement, RAM wrapper and packer are GPL-2.0-or-later. U-Boot and its configuration follow U-Boot's licensing terms.
 - The UWE5622 driver is GPL-2.0 and is downloaded from Armbian. Patches follow the licence of the files they change.
 - The Wi-Fi and Bluetooth firmware belongs to its vendor. We have not confirmed any permission to redistribute it, claim no rights to it, and do not ship it.
-- The text, recipes and scripts written for this repository are under the [MIT licence](LICENSE). The DTS, patches, driver and firmware are not covered by it.
+- Unless marked otherwise, the text, recipes and scripts written for this repository are under the [MIT licence](LICENSE). The DTS, patches, driver and firmware are not covered by it.
