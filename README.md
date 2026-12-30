@@ -1,5 +1,7 @@
 # Arch Linux ARM on the Orange Pi 4 LTS
 
+![fastfetch on the board's HDMI console: Arch Linux ARM, Orange Pi 4 LTS, kernel 7.4.0](docs/images/hero.png)
+
 Notes, patches and package recipes for running Arch Linux ARM with its stock mainline kernel on the Orange Pi 4 LTS (RK3399, UWE5622 Wi-Fi/Bluetooth).
 
 **Read this first.** Everything here comes from one board, and most results are single trials in December 2026. That board overheated in its metal enclosure, and load without it is untested. Read [heat and power](docs/heat-power.md) before leaving yours unattended, and keep a working SD card or other recovery path.
@@ -10,7 +12,7 @@ Notes, patches and package recipes for running Arch Linux ARM with its stock mai
 | Ethernet at 1000 Mb/s | |
 | Wi-Fi, WPA2 on 5 GHz, 132-minute soak without loss | Out-of-tree driver and vendor firmware |
 | Bluetooth controller and scan | Pairing and audio untested |
-| HDMI 1080p console and HDMI audio | |
+| HDMI 1080p console and HDMI audio; 720p and 1024x768 test patterns | |
 | GPU benchmark, hardware VP8 and VP9 decode | H.264 and HEVC decode run but output unchecked; single short runs |
 | Four A53 cores at 408 MHz | Six cores and higher clocks not qualified |
 
