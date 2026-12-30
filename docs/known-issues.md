@@ -19,7 +19,7 @@ Harmless messages:
 ## Not tested
 
 - Six cores or high clocks under sustained load. Default clocks ran only in short early boots, one of which hit SD read errors.
-- GPU rendering and video decoding. The devices appear, nothing more.
+- GPU and video decode beyond one short run: a `glmark2` benchmark completed (score 170) and VP8 and VP9 hardware decode matched software output. H.264 and HEVC output is unchecked, and on-screen playback is untested.
 - HDMI hotplug and modes other than 1080p.
 - USB-C data and DisplayPort, USB transfer speed, PCIe.
 - Headphone jack, microphone, 26-pin header, SPI, I2C and UART4.

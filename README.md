@@ -10,7 +10,8 @@ Notes, patches and package recipes for running Arch Linux ARM with its stock mai
 | Ethernet at 1000 Mb/s | |
 | Wi-Fi, WPA2 on 5 GHz, 132-minute soak without loss | Out-of-tree driver and vendor firmware |
 | Bluetooth controller and scan | Pairing and audio untested |
-| HDMI 1080p console and HDMI audio | GPU and video decode untested |
+| HDMI 1080p console and HDMI audio | |
+| GPU benchmark, hardware VP8 and VP9 decode | H.264 and HEVC decode run but output unchecked; single short runs |
 | Four A53 cores at 408 MHz | Six cores and higher clocks not qualified |
 
 ## Pages
