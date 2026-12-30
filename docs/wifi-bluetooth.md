@@ -19,7 +19,7 @@ The package applies `0001-defer-probe-until-sdio-card.patch` to the driver sourc
 
 Install the firmware before the next start: `python3 scripts/extract-firmware.py --help`.
 
-**Build check:** the recipe built and installed cleanly with `linux-aarch64-headers` 7.4-4 and GCC 16.1.1 in an Arch Linux ARM system under QEMU emulation. Its modules loaded on one board (see Load order). The connection results below used an earlier cross-build of the unpatched source with GCC 16.2.0.
+**Build check:** the recipe built and installed cleanly with `linux-aarch64-headers` 7.4-4 and GCC 16.1.1 in an Arch Linux ARM system under QEMU emulation. Its modules loaded on one board (see Load order). The longer run under Results used an earlier cross-build of the unpatched source with GCC 16.2.0.
 
 The recipe passes these to the kernel build:
 
@@ -41,7 +41,7 @@ Why this changed: loading `sprdwl_ng` before the SDIO card was ready left a Wi-F
 - **Config:** `reset_gpio` listed before `sprdwl_ng`. Wi-Fi came up at about 8 seconds with no Bluetooth, and a scan worked. Connecting was not tried. That `reset_gpio` loads late is a hypothesis.
 - **Patch** (`0001-defer-probe-until-sdio-card.patch`): with patched modules and `sprdwl_ng` loaded alone, the first three scans timed out and were deferred. The card came up at about 24 seconds and the scan returned 15 networks. Bluetooth started afterwards with no Oops.
 
-The package with both changes was then built and installed. On three cold boots of one board, `wlan0` and `hci0` were present, a scan found 13 to 15 networks, and there was no Oops or scan timeout. Connecting to a network was not tested with this package.
+The package with both changes was then built and installed. On three cold boots of one board, `wlan0` and `hci0` were present, a scan found 13 to 15 networks, and there was no Oops or scan timeout. In a later boot it connected with `wpa_supplicant` (WPA2, 5805 MHz, 80 MHz channel, 390 Mbit/s link), answered 100 of 100 pings and downloaded 50 MB three times at 12 to 17 MB/s.
 
 If the chip gets stuck, remove power. Unloading and reloading the modules did not help.
 
