@@ -2,7 +2,7 @@
 
 Notes, patches and package recipes for running Arch Linux ARM with its stock mainline kernel on the Orange Pi 4 LTS (RK3399, UWE5622 Wi-Fi/Bluetooth).
 
-**Read this first.** Everything here comes from one board, and most results are single trials in December 2026. That board has shut itself down from heat four times, twice while nearly idle in its enclosure. Read [heat and power](docs/heat-power.md) before leaving yours unattended, and keep a working SD card or other recovery path.
+**Read this first.** Everything here comes from one board, and most results are single trials in December 2026. That board overheated in its metal enclosure, and load without it is untested. Read [heat and power](docs/heat-power.md) before leaving yours unattended, and keep a working SD card or other recovery path.
 
 | Works (tested) | Limits |
 | --- | --- |

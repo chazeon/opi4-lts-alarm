@@ -4,7 +4,7 @@
 
 | Issue | Status |
 | --- | --- |
-| Shuts down from heat, even near idle | [Details](heat-power.md). Not solved. |
+| Overheats in a metal enclosure with poor contact | [Details](heat-power.md). Load without it is untested. |
 | Warm reboot can start the eMMC loader, which wrote to the SD card | [Power off instead](install-boot.md#do-not-warm-reboot). |
 | SD card missed at power-on, or lost while running | Seen with both Armbian 6.1 and mainline. The card checked clean in a reader. Contact, slot or power are suspected. The eMMC system avoids it. |
 | Wi-Fi times out if its module loads too early | Use the [supplied units](wifi-bluetooth.md#load-order). |
@@ -24,7 +24,7 @@ Harmless messages:
 - USB-C data and DisplayPort, USB transfer speed, PCIe.
 - Headphone jack, microphone, 26-pin header, SPI, I2C and UART4.
 - Suspend and resume.
-- Long uptime. The longest recorded run is about 132 minutes, and later runs ended in heat shutdowns.
+- Long uptime. The longest recorded run is about 132 minutes, and later runs in the enclosure ended in heat shutdowns.
 - Any second board or board revision.
 - A kernel update on the installed system.
 
