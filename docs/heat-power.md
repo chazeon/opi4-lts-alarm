@@ -17,4 +17,4 @@
 
 ## Power supply
 
-The board ran from a 5 V 3 A supply. SD card dropouts and failed SD starts were frequent, and weak input power is one suspect, not proven. One start with a 45 W USB-C PD charger stalled before U-Boot, but another cable was changed at the same time. If you see storage errors, try another supply, unplug USB and HDMI accessories, and reseat the card.
+The board ran from a 5 V 3 A supply. SD card dropouts and failed SD starts were frequent, and weak input power is one suspect, not proven. **The board did not work from a 45 W USB-C PD charger**: it did not respond to it. Use a plain 5 V supply. If you see storage errors, try another supply, unplug USB and HDMI accessories, and reseat the card.
