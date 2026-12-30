@@ -55,7 +55,7 @@ Tested on 7.4.0-4 with the cross-built modules:
 
 - WPA2 at 5805 MHz, 80 MHz channel. In a 132-minute run, 7260 of 7260 pings and 14 of 14 downloads of 50 MB succeeded, averaging 20.8 MB/s. One run on one boot.
 - Bluetooth powered on and a scan listed nearby devices, with Wi-Fi loaded in later boots.
-- Occasional `status code:1` or `status code:37` lines appeared before a successful connection.
+- Occasional `status code:1` or `status code:37` lines appeared before a successful connection. In one boot checked against the access point's log, the 37 was the access point itself refusing attempts on 2.4 GHz, and the board then joined on 5 GHz. The cause of the 1 is unknown.
 
 Untested: roaming, AP mode, WPA3, suspend with an active connection, pairing, audio, and heavy use of both radios together. Others report [5 GHz association failures](https://forum.armbian.com/topic/62017-no-wifi-and-bluetooth-on-fresh-install-debian-13-trixie-minimal-cli%09%09current-61844/) on this board, which we did not reproduce.
 
