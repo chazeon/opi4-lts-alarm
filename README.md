@@ -14,6 +14,7 @@ Notes, patches and package recipes for running Arch Linux ARM with its stock mai
 | Bluetooth controller and scan | Pairing and audio untested |
 | HDMI 1080p console and HDMI audio; 720p and 1024x768 test patterns | |
 | GPU (`Mali-T860`, Panfrost); hardware H.264, HEVC, VP8 and VP9 decode | Decode checked with GStreamer on 30 s 1080p clips |
+| Suspend (`s2idle` and `deep`), RTC wake | One cycle each; HDMI picture and active connections unchecked |
 | Four A53 cores at 408 MHz | Six cores and higher clocks not qualified |
 
 ## Pages
@@ -29,17 +30,18 @@ Notes, patches and package recipes for running Arch Linux ARM with its stock mai
 4. [Firmware](docs/firmware.md)
 5. [Wi-Fi and Bluetooth](docs/wifi-bluetooth.md)
 6. [Graphics and video](docs/graphics-video.md)
+7. [Suspend and resume](docs/suspend.md)
 
 **How it works**
 
-7. [Hardware and chips](docs/hardware.md)
-8. [Kernel and device tree](docs/kernel-dtb.md)
-9. [U-Boot, boot chain and slot selection](docs/u-boot.md) (optional; the Armbian loader works)
+8. [Hardware and chips](docs/hardware.md)
+9. [Kernel and device tree](docs/kernel-dtb.md)
+10. [U-Boot, boot chain and slot selection](docs/u-boot.md) (optional; the Armbian loader works)
 
 **Status**
 
-10. [Known issues and untested parts](docs/known-issues.md)
-11. [Upstream status and contributing](docs/contributing.md)
+11. [Known issues and untested parts](docs/known-issues.md)
+12. [Upstream status and contributing](docs/contributing.md)
 
 ## Files
 

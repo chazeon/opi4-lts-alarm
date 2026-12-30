@@ -23,7 +23,7 @@ Harmless messages:
 - HDMI hotplug, and modes above 1080p. Test patterns displayed correctly at 1920x1080, 1280x720 and 1024x768.
 - USB-C data and DisplayPort, USB transfer speed, PCIe.
 - Headphone jack, microphone, 26-pin header, SPI, I2C and UART4.
-- Suspend and resume.
+- Suspend with real use: one `freeze` and one `mem` cycle woke correctly, but see [what was not checked](suspend.md).
 - Long uptime. The longest recorded run is about 132 minutes, and later runs in the enclosure ended in heat shutdowns.
 - Any second board or board revision.
 - A kernel update on the installed system.

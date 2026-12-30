@@ -53,7 +53,7 @@ Tested on 7.4.0-4 with the cross-built modules:
 - Bluetooth powered on and a scan listed nearby devices, with Wi-Fi loaded in later boots.
 - Occasional `status code:1` or `status code:37` lines appeared before a successful connection.
 
-Untested: roaming, AP mode, WPA3, suspend, pairing, audio, and heavy use of both radios together. Others report [5 GHz association failures](https://forum.armbian.com/topic/62017-no-wifi-and-bluetooth-on-fresh-install-debian-13-trixie-minimal-cli%09%09current-61844/) on this board, which we did not reproduce.
+Untested: roaming, AP mode, WPA3, suspend with an active connection, pairing, audio, and heavy use of both radios together. Others report [5 GHz association failures](https://forum.armbian.com/topic/62017-no-wifi-and-bluetooth-on-fresh-install-debian-13-trixie-minimal-cli%09%09current-61844/) on this board, which we did not reproduce.
 
 ## The rewrite driver
 
