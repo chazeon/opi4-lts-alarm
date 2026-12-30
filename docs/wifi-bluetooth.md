@@ -37,6 +37,8 @@ Bluetooth first, then Wi-Fi. Loading `sprdwl_ng` early through `modules-load.d` 
 1. `opi4-btattach.service` loads the modules and runs `btattach -B /dev/ttyBT0 -P h4`.
 2. `opi4-wifi.service` waits for `hci0`, then loads `sprdwl_ng`.
 
+**Update:** the order is a workaround, not a requirement. The failure comes from loading Wi-Fi before the SDIO slot is ready, apparently because the `reset_gpio` module loads late. In one boot, listing `reset_gpio` before `sprdwl_ng` in `/etc/modules-load.d/` brought Wi-Fi up at 8 seconds with no Bluetooth; it could scan, but connecting was not tried. The package still uses the two units.
+
 If the chip gets stuck, remove power. Unloading and reloading the modules did not help.
 
 ## Bluetooth setting
