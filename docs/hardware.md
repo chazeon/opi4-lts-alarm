@@ -11,8 +11,8 @@ Component reference for the Orange Pi 4 LTS. Status describes the mainline 7.4 t
 | --- | --- | --- | --- | --- |
 | SoC | Rockchip RK3399 | n/a | Tested | Boots mainline 7.4 from RAM and from eMMC. |
 | CPU cores | 2x Cortex-A72 + 4x Cortex-A53 | arm64, cpufreq-dt | Tested (partial) | Runs on the four A53 cores at 408 MHz (`maxcpus=4`, `powersave`). Six cores booted once; A72 cores and higher clocks are not qualified. |
-| GPU | Arm Mali-T860 MP4 | panfrost | Tested (partial) | `glmark2-es2-drm` ran (score 170). GL renderer string not confirmed. |
-| Video decoder | Rockchip VPU (`rkvdec`, `rk3399-vpu-dec`) | rockchip_vdec, hantro_vpu | Tested (partial) | VP8 and VP9 hardware output matched software. H.264 and HEVC ran, correctness not checked. Encoder node present, untested. |
+| GPU | Arm Mali-T860 MP4 | panfrost | Tested (partial) | `glmark2` reports `Mali-T860 (Panfrost)`, score about 170. Desktop use untested. |
+| Video decoder | Rockchip VPU (`rkvdec`, `rk3399-vpu-dec`) | rockchip_vdec, hantro_vpu | Tested | H.264, HEVC, VP8 and VP9 output matched software on 1080p clips. Encoder untested. |
 | 2D engine | Rockchip RGA | rockchip-rga | Untested | Device node enumerates. |
 | RAM | 4 GiB LPDDR4 | n/a | Tested | Kernel reports about 3.8 GiB usable. |
 | eMMC | 16 GB, maker not recorded (HS400, 8-bit) | sdhci-of-arasan | Tested | Arch Linux ARM boots from eMMC with no SD card. |
