@@ -1,0 +1,31 @@
+Subject: [PATCH 2/4] wcn: Fall back to 3LAB for Marlin3L AB firmware
+
+A WCNM container used with chip 0x2355b001 has 3EAB and 3LAB entries.
+Looking up only MLAB leaves this chip without an image. A local build
+selecting 3LAB booted CP2 with that container.
+
+Keep MLAB first for existing installations, including containers with
+both tags. Try 3LAB only on a lookup miss in the Marlin3L AB case.
+Leave other chip models and revisions alone.
+
+---
+diff --git a/unisocwcn/platform/wcn_boot.c b/unisocwcn/platform/wcn_boot.c
+index d94f611..c521d49 100644
+--- a/unisocwcn/platform/wcn_boot.c
++++ b/unisocwcn/platform/wcn_boot.c
+@@ -766,8 +766,13 @@ static const struct imageinfo *marlin_judge_images(const unsigned char *buffer)
+ 			return marlin_imageinfo_get_from_data(IMG_MARLINAA_TAG,
+ 							      buffer);
+ 		case MARLIN_AB_CHIPID:
+-			return marlin_imageinfo_get_from_data(IMG_MARLINAB_TAG,
+-							      buffer);
++			/* Prefer the legacy tag when both images are present. */
++			image_info = marlin_imageinfo_get_from_data(
++				IMG_MARLINAB_TAG, buffer);
++			if (image_info)
++				return image_info;
++			return marlin_imageinfo_get_from_data(
++				IMG_MARLIN3L_AB_TAG, buffer);
+ 		default:
+ 			pr_err("Marlin can't find correct imginfo!\n");
+ 		}

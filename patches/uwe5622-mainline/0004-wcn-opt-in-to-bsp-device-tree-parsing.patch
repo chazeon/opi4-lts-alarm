@@ -1,0 +1,64 @@
+Subject: [PATCH 4/4] wcn: Allow opting into the BSP device tree parser
+
+The BSP can already bind to unisoc,uwe_bsp and read firmware paths,
+power and SDIO properties. Expose this as CONFIG_WCN_PARSE_DTS=y on
+the existing make command. In that mode let the node select ADMA and
+power and wake settings. In particular, forcing ADMA at build time
+prevents the absence of adma-rx and adma-tx from selecting SDMA.
+
+Keep the existing flags for the default Allwinner build. Its Zero 3
+overlay does not supply a uwe-bsp node, so it still needs the platform
+device created by the driver.
+
+---
+diff --git a/README.md b/README.md
+index 9c9a313..fe5a00c 100644
+--- a/README.md
++++ b/README.md
+@@ -58,6 +58,14 @@ make -C /lib/modules/$(uname -r)/build M=$PWD \
+ 
+ `dkms.conf` is kept from upstream and does the same through DKMS.
+ 
++To use an existing `uwe-bsp` node compatible with `unisoc,uwe_bsp`, add
++`CONFIG_WCN_PARSE_DTS=y` to the same make command. This opts into the BSP
++device tree parser instead of creating a platform device. The node controls
++`adma-tx` and `adma-rx` (absent means SDMA), `blksz-512`, `data-irq` (in-band),
++`keep-power-on`, wake settings and `unisoc,btwf-file-name`. The Allwinner
++BT wake IRQ helper is disabled in this mode. Leave the option unset for
++the supplied Zero 3 overlay and the default DKMS build.
++
+ ## Device tree and firmware
+ 
+ Mainline's Zero 3 device tree leaves `mmc1` disabled. Apply
+diff --git a/unisocwcn/Makefile b/unisocwcn/Makefile
+index 128e7d9..860cd2b 100644
+--- a/unisocwcn/Makefile
++++ b/unisocwcn/Makefile
+@@ -45,21 +45,24 @@ ccflags-y += -I$(src)/platform/rf/
+ ifeq ($(CONFIG_AW_WIFI_DEVICE_UWE5622),y)
+ #### add cflag ######
+ ccflags-y += -DCONFIG_AW_BOARD
+-#ccflags-y += -DCONFIG_WCN_PARSE_DTS
+ #ccflags-y += -DCONFIG_WCN_CHIPEN
+ #ccflags-y += -DCONFIG_WCN_RESET
+ #ccflags-y += -DCONFIG_WCN_RESET_PIN_CONNECTED
++ifeq ($(CONFIG_WCN_PARSE_DTS),y)
++ccflags-y += -DCONFIG_WCN_PARSE_DTS
++else
++ccflags-y += -DCONFIG_SDIO_TX_ADMA_MODE
++ccflags-y += -DCONFIG_SDIO_RX_ADMA_MODE
+ ccflags-y += -DCONFIG_WCN_POWER_UP_DOWN
+ ccflags-y += -DCONFIG_BT_WAKE_HOST_EN
+ ccflags-y += -DCONFIG_WL_WAKE_HOST_EN
++endif
+ #ccflags-y += -DCONFIG_WCN_RESUME_POWER_DOWN
+ #ccflags-y += -DCONFIG_WCN_RESUME_KEEPPWR_RESETSDIO
+ #ccflags-y += -DCONFIG_WCN_CHECK_MODULE_VENDOR
+ ccflags-y += -DCONFIG_WCN_LOOPCHECK
+ #ccflags-y += -DCONFIG_CPLOG_DEBUG
+ #ccflags-y += -DCONFIG_MEM_PD
+-ccflags-y += -DCONFIG_SDIO_TX_ADMA_MODE
+-ccflags-y += -DCONFIG_SDIO_RX_ADMA_MODE
+ ccflags-y += -DCONFIG_SDIO_INBAND_INT
+ #ccflags-y += -DCONFIG_SDIO_INBAND_POLLING
+ #ccflags-y += -DCONFIG_SDIO_BLKSIZE_512

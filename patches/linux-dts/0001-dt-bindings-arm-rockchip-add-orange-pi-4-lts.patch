@@ -1,0 +1,25 @@
+Subject: [PATCH 1/2] dt-bindings: arm: rockchip: Add Xunlong Orange Pi 4 LTS
+
+Document the RK3399-based Orange Pi 4 LTS. Its PMIC interrupt, I/O
+supplies and Ethernet PHY differ from the Orange Pi RK3399 board.
+Use the compatible from the Armbian LTS device tree with the SoC
+fallback.
+
+Drafted with OpenAI Codex from the downstream board description.
+---
+diff --git a/Documentation/devicetree/bindings/arm/rockchip.yaml b/Documentation/devicetree/bindings/arm/rockchip.yaml
+index a9f196c26f34..b0052038e369 100644
+--- a/Documentation/devicetree/bindings/arm/rockchip.yaml
++++ b/Documentation/devicetree/bindings/arm/rockchip.yaml
+@@ -1454,6 +1454,11 @@ properties:
+           - const: xunlong,orangepi-3b
+           - const: rockchip,rk3566
+ 
++      - description: Xunlong Orange Pi 4 LTS
++        items:
++          - const: xunlong,orangepi-4-lts
++          - const: rockchip,rk3399
++
+       - description: Xunlong Orange Pi 5 Max/Plus/Ultra
+         items:
+           - enum:

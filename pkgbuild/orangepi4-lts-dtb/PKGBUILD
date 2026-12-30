@@ -1,0 +1,62 @@
+# Device tree for the Orange Pi 4 LTS, built from Armbian's 7.4 board source
+# (with local changes, see docs/kernel-dtb.md) and unmodified Linux v7.4 includes.
+pkgname=orangepi4-lts-dtb
+pkgver=7.4
+pkgrel=1
+pkgdesc='Device tree for the Orange Pi 4 LTS (RK3399) with Wi-Fi and Bluetooth nodes'
+arch=(any)
+url=https://github.com/armbian/build
+license=(GPL-2.0-or-later)
+makedepends=(dtc)
+_linux=https://raw.githubusercontent.com/torvalds/linux/v$pkgver
+_inc=$_linux/include/dt-bindings
+source=(rk3399-orangepi-4-lts.dts
+        "$_linux/arch/arm64/boot/dts/rockchip/rk3399.dtsi"
+        "$_linux/arch/arm64/boot/dts/rockchip/rk3399-base.dtsi"
+        "clock,rk3399-cru.h::$_inc/clock/rk3399-cru.h"
+        "gpio,gpio.h::$_inc/gpio/gpio.h"
+        "input,linux-event-codes.h::$_linux/include/uapi/linux/input-event-codes.h"
+        "interrupt-controller,arm-gic.h::$_inc/interrupt-controller/arm-gic.h"
+        "interrupt-controller,irq.h::$_inc/interrupt-controller/irq.h"
+        "leds,common.h::$_inc/leds/common.h"
+        "pinctrl,rockchip.h::$_inc/pinctrl/rockchip.h"
+        "power,rk3399-power.h::$_inc/power/rk3399-power.h"
+        "pwm,pwm.h::$_inc/pwm/pwm.h"
+        "thermal,thermal.h::$_inc/thermal/thermal.h"
+        "usb,pd.h::$_inc/usb/pd.h")
+sha256sums=('10538e4ccc128ff9e1190384d8870c44e55b324d4e245182c977061916ed4f55'
+            '547a5b8d8222cb976c44e2fd2c83b3383dbf0c6da3e0622fccfa00b8d359716a'
+            '9d69c7b91131022eca5f6478b1d4460e08f0e53269310a2d1c1389c402a85ea0'
+            '41b1e1a86589d2dfbc735a2ccfc72234cefd3271b438199b864d06cc696871c0'
+            '5423b3866877ead0920ec978b5b072f06087443033a72445b39faed8f288ddc1'
+            'c51a642306313045e83b853c729902eadf50856c3af5e260bbfc762e54e798ae'
+            '80dc56e8aa61b3681ee42fb0bfd34bf35ea2578ac6d82f1fa972b963667e8ff7'
+            '392400a309a54ea5b1a2ac2e52773d3ab68e07323109b9aed88a69fedc74e082'
+            '7bb837c9ecda0e57f3ed0ca64e7ade99d9e8a12d947e1971887a163f5edd0977'
+            '73da3a36fd77e90a44a6fd6d12ed9bb2f1eba9898456cd199ae3ac85d1f31397'
+            '65b5857b9a6142bf233e83f469af1bb36681554e2c0e95f59ee459dadf475509'
+            '7f76b7b4f29c24cc87710f60cff99e0ac571ed7b6fa69dc127ae370dabd8546a'
+            'd74d498871c3bf3d6aa985ad01c15dfa916614369dbcd832bdcb9d2d45b15e08'
+            '1a5d7a9786cef3c311811c95100c5e25ceb872e0159c464381921d35988447a6')
+
+prepare() {
+    local f
+    for f in *,*.h; do
+        install -Dm644 "$f" "dt-bindings/${f/,//}"
+    done
+}
+
+build() {
+    cpp -nostdinc -I . -undef -D__DTS__ -x assembler-with-cpp rk3399-orangepi-4-lts.dts board.pp
+    dtc -I dts -O dtb -o rk3399-orangepi-4-lts.dtb board.pp
+}
+
+check() {
+    # The DTB that ran on the board (dtc 1.8.1). Another dtc may write different bytes.
+    echo 'faeeb1743fb7b1dc13a4ca6fe6df887b3800fa7faf96db29b85a1e5e6f666be1  rk3399-orangepi-4-lts.dtb' |
+        sha256sum -c - || warning 'The DTB differs from the one tested on hardware.'
+}
+
+package() {
+    install -Dm644 -t "$pkgdir/boot/dtbs/rockchip" rk3399-orangepi-4-lts.dtb
+}

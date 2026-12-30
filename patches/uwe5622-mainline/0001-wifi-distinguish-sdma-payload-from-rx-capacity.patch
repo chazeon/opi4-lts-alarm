@@ -1,0 +1,280 @@
+Subject: [PATCH 1/4] wifi: Distinguish SDMA payload length from RX capacity
+
+sdiohal_rx_buf_parser() passes the PUH payload length in mbuf->len.
+Subtracting the four-byte public header again in sprdwl_rx_avail()
+makes a 272-byte SYNC_VERSION response look like 268 bytes. The
+response is dropped and probe times out.
+
+ADMA instead passes MAX_MBUF_SIZE and the simulator counts the header
+too. Keep subtracting the header for these buffers, even if the PUH
+claims more data. Use the reserved mbuf word to carry the convention
+with each packet, without changing the layout or the lengths seen by
+data and Bluetooth consumers. Check both the PUH and the resulting
+payload bound for responses and events.
+
+Exercise the two conventions, the probe regression and truncated
+messages in the guest KUnit run.
+
+---
+diff --git a/docs/ARCHITECTURE.md b/docs/ARCHITECTURE.md
+index 0a2a3b9..223dbf3 100644
+--- a/docs/ARCHITECTURE.md
++++ b/docs/ARCHITECTURE.md
+@@ -265,7 +265,10 @@ Every buffer starts with a 4-byte public header (`PUB_HEAD_RSV`,
+   `pop_link`; Wi-Fi/BT free `mbuf->buf` there and return the mbufs to the pool.
+ - RX: the transport allocates the mbufs and buffers, `mbuf->buf` points at
+   the 4-byte header, payload follows; the payload length is `puh->len`
+-  (`mbuf->len` is the buffer size). For RX channel `c` the header has
++  (subject to the buffer bound). ADMA and external transports such as the
++  simulator set `mbuf->len` to the buffer size including the header and
++  leave `rx_len_is_payload` zero. SDMA sets it to the payload length and
++  sets `rx_len_is_payload` to one. For RX channel `c` the header has
+   `subtype = c - 12`. The owner returns the list with `push_list(c, ...)`.
+ 
+ ### Channels (Allwinner SDIO build)
+diff --git a/docs/TESTING.md b/docs/TESTING.md
+index e9e2d2c..2e6b894 100644
+--- a/docs/TESTING.md
++++ b/docs/TESTING.md
+@@ -24,7 +24,7 @@ uploaded as artifacts (`qemu-log-*`, `static-*`, `dt`, `metrics-*`).
+ | `device tree` | the overlay compiles with the kernel's dtc, applies to the real `sun50i-h618-orangepi-zero3.dtb`, enables `mmc1` with the intended pwrseq (PG18, `ext_clock`), regulators and supplies, changes nothing else, and `dt-validate` reports nothing new; Armbian's patch in `dts/patches/` still applies | that the wiring is right on the board |
+ | `qemu kernel` | a 6.18 arm64 kernel (debug and perf flavour) builds and the three modules plus the test modules build against it | |
+ | `qemu ... lifecycle` | load, parameters, `transport=external`, unload, 20x (5x with Wi-Fi) load/unload loops with no chip: no splats, no kmemleak reports | behaviour with a chip |
+-| `qemu ... kunit` | KUnit suites for the ini parser, regdomain lookup and the WCN log ring | |
++| `qemu ... kunit` | KUnit suites for the ini parser, regdomain lookup, WCN log ring and Wi-Fi RX message lengths | |
+ | `qemu ... sim` | probe, scan, connect, disconnect, repeated sessions, fault injection and surprise removal against the simulated chip, KASAN, UBSAN, lockdep, kmemleak and debugobjects clean | the real firmware protocol, RF, timing, SDIO |
+ | `qemu perf ... metrics` | memory and idle cost of the modules; see below | |
+ 
+diff --git a/tests/kunit/Kbuild b/tests/kunit/Kbuild
+index c3eba60..477da5c 100644
+--- a/tests/kunit/Kbuild
++++ b/tests/kunit/Kbuild
+@@ -15,9 +15,10 @@ WCN_FLAGS := -I$(UWE_SRC)/unisocwcn/include -I$(UWE_SRC)/unisocwcn/platform \
+ 	-DCONFIG_WCN_BOOT -DCONFIG_WCN_UTILS -D__linux__ -DCONFIG_AW_BOARD
+ 
+ obj-m := uwe5622_kunit.o
+-uwe5622_kunit-y := stubs.o rf_ini_test.o regdom_test.o bufring_test.o
++uwe5622_kunit-y := stubs.o rf_ini_test.o regdom_test.o bufring_test.o parse_test.o
+ 
+ CFLAGS_stubs.o := $(WCN_FLAGS) $(WIFI_FLAGS)
+ CFLAGS_rf_ini_test.o := $(WIFI_FLAGS)
+ CFLAGS_regdom_test.o := $(WIFI_FLAGS)
++CFLAGS_parse_test.o := $(WIFI_FLAGS)
+ CFLAGS_bufring_test.o := $(WCN_FLAGS)
+diff --git a/tests/kunit/parse_test.c b/tests/kunit/parse_test.c
+new file mode 100644
+index 0000000..cd57fbd
+--- /dev/null
++++ b/tests/kunit/parse_test.c
+@@ -0,0 +1,81 @@
++// SPDX-License-Identifier: GPL-2.0
++/* KUnit: command and event lengths at the SDIO/Wi-Fi boundary. */
++#include "../../unisocwifi/parse.c"
++#include <kunit/test.h>
++
++static void rx_sdma_sync_version(struct kunit *test)
++{
++	u8 frame[4 + 272] = {};
++	size_t avail;
++
++	/* SDMA passes the PUH length, excluding the four-byte PUH. */
++	put_unaligned_le32(272 << 7, frame);
++	put_unaligned_le16(272, frame + 4 + 2);
++	avail = sprdwl_rx_avail(frame, 272, 4, true);
++	KUNIT_EXPECT_EQ(test, avail, (size_t)272);
++	KUNIT_EXPECT_EQ(test, sprdwl_msg_check(frame + 4, avail), 272);
++
++	/* A shorter mbuf or PUH must still truncate the message. */
++	avail = sprdwl_rx_avail(frame, 271, 4, true);
++	KUNIT_EXPECT_EQ(test, avail, (size_t)271);
++	KUNIT_EXPECT_EQ(test, sprdwl_msg_check(frame + 4, avail), -EBADMSG);
++	put_unaligned_le32(271 << 7, frame);
++	avail = sprdwl_rx_avail(frame, 272, 4, true);
++	KUNIT_EXPECT_EQ(test, avail, (size_t)271);
++	KUNIT_EXPECT_EQ(test, sprdwl_msg_check(frame + 4, avail), -EBADMSG);
++}
++
++static void rx_adma_capacity(struct kunit *test)
++{
++	u8 *frame = kunit_kzalloc(test, 2048, GFP_KERNEL);
++	size_t avail;
++
++	KUNIT_ASSERT_NOT_NULL(test, frame);
++	/* ADMA reports the whole allocation, including the PUH and slack. */
++	put_unaligned_le32(272 << 7, frame);
++	avail = sprdwl_rx_avail(frame, 2048, 4, false);
++	KUNIT_EXPECT_EQ(test, avail, (size_t)272);
++	put_unaligned_le16(272, frame + 4 + 2);
++	KUNIT_EXPECT_EQ(test, sprdwl_msg_check(frame + 4, avail), 272);
++	put_unaligned_le16(273, frame + 4 + 2);
++	KUNIT_EXPECT_EQ(test, sprdwl_msg_check(frame + 4, avail), -EBADMSG);
++
++	/* Keep the buffer bound even for an inconsistent PUH. */
++	put_unaligned_le32(2048 << 7, frame);
++	avail = sprdwl_rx_avail(frame, 2048, 4, false);
++	KUNIT_EXPECT_EQ(test, avail, (size_t)2044);
++	put_unaligned_le16(2044, frame + 4 + 2);
++	KUNIT_EXPECT_EQ(test, sprdwl_msg_check(frame + 4, avail), 2044);
++	put_unaligned_le16(2045, frame + 4 + 2);
++	KUNIT_EXPECT_EQ(test, sprdwl_msg_check(frame + 4, avail), -EBADMSG);
++}
++
++static void rx_short_or_absent_header(struct kunit *test)
++{
++	u8 frame[4 + SPRDWL_MSG_HDR_LEN] = {};
++	size_t avail;
++
++	KUNIT_EXPECT_EQ(test, sprdwl_rx_avail(NULL, 12, 0, false), (size_t)12);
++	KUNIT_EXPECT_EQ(test, sprdwl_rx_avail(NULL, 3, 4, false), (size_t)0);
++	KUNIT_EXPECT_EQ(test, sprdwl_rx_avail(NULL, 12, 3, true), (size_t)0);
++	KUNIT_EXPECT_EQ(test, sprdwl_rx_avail(frame, 4, 4, false), (size_t)0);
++	put_unaligned_le32(SPRDWL_MSG_HDR_LEN << 7, frame);
++	put_unaligned_le16(SPRDWL_MSG_HDR_LEN, frame + 4 + 2);
++	avail = sprdwl_rx_avail(frame, sizeof(frame) - 1, 4, false);
++	KUNIT_EXPECT_EQ(test, sprdwl_msg_check(frame + 4, avail), -EBADMSG);
++	avail = sprdwl_rx_avail(frame, sizeof(frame), 4, false);
++	KUNIT_EXPECT_EQ(test, sprdwl_msg_check(frame + 4, avail), SPRDWL_MSG_HDR_LEN);
++}
++
++static struct kunit_case parse_cases[] = {
++	KUNIT_CASE(rx_sdma_sync_version),
++	KUNIT_CASE(rx_adma_capacity),
++	KUNIT_CASE(rx_short_or_absent_header),
++	{}
++};
++
++static struct kunit_suite parse_suite = {
++	.name = "uwe5622_parse",
++	.test_cases = parse_cases,
++};
++kunit_test_suite(parse_suite);
+diff --git a/tests/qemu/guest/kunit.sh b/tests/qemu/guest/kunit.sh
+index cb5d634..65d9124 100755
+--- a/tests/qemu/guest/kunit.sh
++++ b/tests/qemu/guest/kunit.sh
+@@ -11,7 +11,7 @@ if ! [ -f $M/uwe5622_kunit.ko ]; then
+ 	exit 0
+ fi
+ check "kunit: insmod uwe5622_kunit" load uwe5622_kunit
+-for s in uwe5622_rf_ini uwe5622_regdom uwe5622_bufring; do
++for s in uwe5622_rf_ini uwe5622_regdom uwe5622_bufring uwe5622_parse; do
+ 	f=/sys/kernel/debug/kunit/$s/results
+ 	if ! [ -r "$f" ]; then
+ 		nok "kunit: suite $s ran" "no $f"
+diff --git a/unisocwcn/include/wcn_bus.h b/unisocwcn/include/wcn_bus.h
+index 51a776f..5092e83 100644
+--- a/unisocwcn/include/wcn_bus.h
++++ b/unisocwcn/include/wcn_bus.h
+@@ -50,7 +50,8 @@ struct mbuf_t {
+ 	unsigned char *buf;
+ 	unsigned long  phy;
+ 	unsigned short len;
+-	unsigned short rsvd;
++	/* RX only: SDMA counts payload, other transports include the PUH. */
++	unsigned short rx_len_is_payload;
+ 	unsigned int   seq;
+ };
+ 
+diff --git a/unisocwcn/sdio/sdiohal_rx.c b/unisocwcn/sdio/sdiohal_rx.c
+index 42e808a..fe7fd79 100644
+--- a/unisocwcn/sdio/sdiohal_rx.c
++++ b/unisocwcn/sdio/sdiohal_rx.c
+@@ -107,6 +107,7 @@ static int sdiohal_rx_list_parser(struct sdiohal_list_t *data_list,
+ 			}
+ 			p_data->rx_packer_cnt++;
+ 			mbuf_node->len = MAX_MBUF_SIZE;
++			mbuf_node->rx_len_is_payload = 0;
+ 			sdiohal_data_list_assignment(mbuf_node, puh, channel);
+ 		} else {
+ 			sdiohal_debug("%s eof pac:%d,parse[%d]%s valid[%d]\n",
+@@ -161,6 +162,7 @@ static int sdiohal_rx_buf_parser(char *data_buf, int valid_len)
+ 			data_list->mbuf_head = data_list->mbuf_tail;
+ 			data_list->mbuf_head->buf = (unsigned char *)puh;
+ 			data_list->mbuf_head->len = puh->len;
++			data_list->mbuf_head->rx_len_is_payload = 1;
+ 			data_list->node_num = 1;
+ 			p_data->frag_ctl.pagecnt_bias--;
+ 
+diff --git a/unisocwifi/parse.c b/unisocwifi/parse.c
+index 616d730..27ecda9 100644
+--- a/unisocwifi/parse.c
++++ b/unisocwifi/parse.c
+@@ -14,17 +14,22 @@ u32 sprdwl_puh_len(const void *puh)
+ }
+ 
+ size_t sprdwl_rx_avail(const void *tran_data, size_t buf_len,
+-		       size_t hif_offset)
++		       size_t hif_offset, bool len_is_payload)
+ {
+ 	size_t len;
+ 
+ 	if (!hif_offset)
+ 		return buf_len;
+-	if (buf_len < hif_offset || hif_offset < 4)
++	if (hif_offset < 4)
+ 		return 0;
++	if (!len_is_payload) {
++		if (buf_len < hif_offset)
++			return 0;
++		buf_len -= hif_offset;
++	}
+ 
+ 	len = sprdwl_puh_len(tran_data);
+-	return len < buf_len - hif_offset ? len : buf_len - hif_offset;
++	return len < buf_len ? len : buf_len;
+ }
+ 
+ int sprdwl_msg_check(const void *msg, size_t avail)
+diff --git a/unisocwifi/parse.h b/unisocwifi/parse.h
+index da91ef0..ace60d0 100644
+--- a/unisocwifi/parse.h
++++ b/unisocwifi/parse.h
+@@ -21,11 +21,12 @@ u32 sprdwl_puh_len(const void *puh);
+ 
+ /*
+  * Bytes of message available after the bus header of an RX buffer.
+- * @buf_len is the size of the buffer (mbuf_t.len), @hif_offset the size of
+- * the bus header (0 if there is none, then @buf_len is returned).
++ * @buf_len is mbuf_t.len. SDMA reports payload bytes (@len_is_payload),
++ * ADMA and the simulator report buffer bytes including the bus header.
++ * @hif_offset is the header size, or zero for a headerless transport.
+  */
+ size_t sprdwl_rx_avail(const void *tran_data, size_t buf_len,
+-		       size_t hif_offset);
++		       size_t hif_offset, bool len_is_payload);
+ 
+ /*
+  * Check a command response or event header against the bytes received.
+diff --git a/unisocwifi/rx_msg.c b/unisocwifi/rx_msg.c
+index 83caa43..9e6631c 100644
+--- a/unisocwifi/rx_msg.c
++++ b/unisocwifi/rx_msg.c
+@@ -238,6 +238,8 @@ static void sprdwl_rx_work_queue(struct work_struct *work)
+ 
+ 		pos = msg->tran_data;
+ 		for (num = msg->len; num > 0; num--) {
++			struct mbuf_t *mbuf = pos;
++
+ 			pos = sprdwl_get_rx_data(intf, pos, &data, &tran_data,
+ 						 &len, intf->hif_offset);
+ 
+@@ -320,7 +322,8 @@ static void sprdwl_rx_work_queue(struct work_struct *work)
+ 					       len, SPRDWL_MAX_CMD_RXLEN);
+ 				sprdwl_rx_rsp_process(priv, data,
+ 					sprdwl_rx_avail(tran_data, len,
+-							intf->hif_offset));
++							intf->hif_offset,
++							mbuf->rx_len_is_payload));
+ 				break;
+ 			case SPRDWL_TYPE_PKT_LOG:
+ 				if (sprdwl_pkt_log_save(intf, data) == 1)
+@@ -333,7 +336,8 @@ static void sprdwl_rx_work_queue(struct work_struct *work)
+ 					       len, SPRDWL_MAX_CMD_RXLEN);
+ 				sprdwl_rx_event_process(priv, data,
+ 					sprdwl_rx_avail(tran_data, len,
+-							intf->hif_offset));
++							intf->hif_offset,
++							mbuf->rx_len_is_payload));
+ 				break;
+ 			case SPRDWL_TYPE_DATA_SPECIAL:
+ 				debug_ts_leave(RX_SDIO_PORT);

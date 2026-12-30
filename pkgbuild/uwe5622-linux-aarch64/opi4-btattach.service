@@ -1,0 +1,18 @@
+[Unit]
+Description=Attach the Orange Pi 4 LTS UWE5622 Bluetooth controller
+After=systemd-modules-load.service
+Before=bluetooth.service
+
+[Service]
+Type=exec
+ExecStartPre=/usr/bin/modprobe uwe5622_bsp_sdio
+ExecStartPre=/usr/bin/modprobe sprdbt_tty
+ExecStartPre=/usr/bin/modprobe bluetooth
+ExecStartPre=/usr/bin/modprobe hci_uart
+ExecStartPre=/usr/bin/udevadm wait --timeout=20 /dev/ttyBT0
+ExecStartPre=/usr/bin/rfkill unblock bluetooth
+ExecStart=/usr/bin/btattach -B /dev/ttyBT0 -P h4
+TimeoutStartSec=45
+
+[Install]
+WantedBy=multi-user.target

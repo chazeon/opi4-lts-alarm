@@ -1,0 +1,21 @@
+Subject: [PATCH 3/4] wcn: Guard Allwinner BT wake helpers like their callers
+
+The IRQ helpers are specific to the Allwinner BT wake option. Their
+registration and PM and remove callers already require that option.
+Use the same condition on the definitions so a build without BT host
+wake omits the unused helpers and the sunxi-btlpm lookup.
+
+---
+diff --git a/unisocwcn/platform/wcn_boot.c b/unisocwcn/platform/wcn_boot.c
+index c521d49..1e859c7 100644
+--- a/unisocwcn/platform/wcn_boot.c
++++ b/unisocwcn/platform/wcn_boot.c
+@@ -1234,7 +1234,7 @@ OUT:
+ 	return ret;
+ }
+ 
+-#ifdef CONFIG_AW_BOARD
++#if defined(CONFIG_AW_BOARD) && defined(CONFIG_BT_WAKE_HOST_EN)
+ static void marlin_bt_wake_int_en(void)
+ {
+ 	enable_irq(marlin_dev->bt_wake_host_int_num);

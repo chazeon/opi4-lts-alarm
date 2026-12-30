@@ -1,0 +1,54 @@
+# UWE5622 SDIO, Wi-Fi and Bluetooth modules for Rockchip boards.
+# Built against the installed linux-aarch64-headers. Rebuild after every kernel update.
+pkgname=uwe5622-linux-aarch64
+_revision=9b462ae09f8ed9ec48ad1ed986b3b1f0f0f6d2d0
+pkgver=20261222.${_revision:0:7}
+pkgrel=1
+pkgdesc='UWE5622 Wi-Fi and Bluetooth modules for the Orange Pi 4 LTS'
+arch=(aarch64)
+url=https://github.com/armbian/drivers
+license=(GPL-2.0-only)
+depends=(kmod)
+makedepends=(linux-aarch64-headers)
+optdepends=('bluez-utils: btattach, used by opi4-btattach.service')
+options=(!strip !debug !lto !buildflags)
+source=("armbian-drivers-$_revision.tar.gz::$url/archive/$_revision.tar.gz"
+        opi4-btattach.service
+        opi4-wifi.service)
+sha256sums=('734d6227b48bc45b6703d35975a4f0b737d3aa747c0afe57b341a3530666c43a'
+            '90013a742b8bfa005268b999adb65d650aea6de2baf7c356c1453ae7ef32aeab'
+            '13e73937b661e8ca20661cb34b23deb16efac670c83a664b06f11fd0b25deb67')
+
+_kbuild() {
+    local f
+    f=$(pacman -Qlq linux-aarch64-headers | grep '/build/include/config/kernel\.release$') || return 1
+    echo "${f%/include/config/kernel.release}"
+}
+
+build() {
+    # The C define is needed as well as the make variable: it enables the
+    # driver's own Bluetooth setup, so no vendor hciattach tool is needed.
+    make -C "$(_kbuild)" M="$srcdir/drivers-$_revision/uwe5622" \
+        CONFIG_RK_WIFI_DEVICE_UWE5622=y \
+        CONFIG_WLAN_UWE5622=m \
+        CONFIG_TTY_OVERY_SDIO=m \
+        CONFIG_TTY_OVERY_SDIO_BT_VENDOR_INIT=y \
+        KCFLAGS=-DCONFIG_TTY_OVERY_SDIO_BT_VENDOR_INIT=1 \
+        modules
+}
+
+check() {
+    modinfo -F parm "drivers-$_revision/uwe5622/tty-sdio/sprdbt_tty.ko" | grep '^vendor_init:'
+}
+
+package() {
+    # The modules only load on the kernel they were built for.
+    depends+=("linux-aarch64=$(pacman -Q linux-aarch64-headers | cut -d' ' -f2)")
+    local release
+    release=$(<"$(_kbuild)/include/config/kernel.release")
+    cd "drivers-$_revision/uwe5622"
+    install -Dm644 -t "$pkgdir/usr/lib/modules/$release/updates" \
+        unisocwcn/uwe5622_bsp_sdio.ko unisocwifi/sprdwl_ng.ko tty-sdio/sprdbt_tty.ko
+    install -Dm644 -t "$pkgdir/usr/lib/systemd/system" \
+        "$srcdir/opi4-btattach.service" "$srcdir/opi4-wifi.service"
+}
