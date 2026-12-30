@@ -28,17 +28,18 @@ Notes, patches and package recipes for running Arch Linux ARM with its stock mai
 3. [Install Arch Linux ARM](docs/install-boot.md)
 4. [Firmware](docs/firmware.md)
 5. [Wi-Fi and Bluetooth](docs/wifi-bluetooth.md)
+6. [Graphics and video](docs/graphics-video.md)
 
 **How it works**
 
-6. [Hardware and chips](docs/hardware.md)
-7. [Kernel and device tree](docs/kernel-dtb.md)
-8. [U-Boot, boot chain and slot selection](docs/u-boot.md) (optional; the Armbian loader works)
+7. [Hardware and chips](docs/hardware.md)
+8. [Kernel and device tree](docs/kernel-dtb.md)
+9. [U-Boot, boot chain and slot selection](docs/u-boot.md) (optional; the Armbian loader works)
 
 **Status**
 
-9. [Known issues and untested parts](docs/known-issues.md)
-10. [Upstream status and contributing](docs/contributing.md)
+10. [Known issues and untested parts](docs/known-issues.md)
+11. [Upstream status and contributing](docs/contributing.md)
 
 ## Files
 
@@ -51,6 +52,7 @@ Notes, patches and package recipes for running Arch Linux ARM with its stock mai
 
 ## Licences
 
+- The video screenshot shows *Big Buck Bunny*, © Blender Foundation, under CC BY 3.0.
 - The board DTS is `GPL-2.0+ or MIT`. Its header names the copyright holders (Rockchip, Akash Gajjar, Armbian). The kernel files it includes are downloaded at build time and keep their own licences.
 - The U-Boot supplement, RAM wrapper and packer are GPL-2.0-or-later. U-Boot and its configuration follow U-Boot's licensing terms.
 - The UWE5622 driver is GPL-2.0 and is downloaded from Armbian. Patches follow the licence of the files they change.
