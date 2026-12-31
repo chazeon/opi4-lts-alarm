@@ -31,3 +31,8 @@ Harmless messages:
 ## Reports help
 
 If you try this, note the kernel package version, DTB, boot arguments, supply, cooling and what you saw. Remove MAC and IP addresses, network names and UUIDs from logs.
+
+## Keep the two big cores off
+
+On the one board tested, the Cortex-A72 cores returned wrong results with no kernel error: 1 of 79 rounds of a `gzip` check at 408 MHz and 20 of 106 at 816 MHz. The four Cortex-A53 cores had no wrong result, including 315 rounds in a 20-minute run at 408 MHz. Keep `maxcpus=4` on the kernel command line. The cause is unknown, and it may be specific to this board or its power supply.
+
