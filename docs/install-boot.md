@@ -31,7 +31,7 @@ The [U-Boot and boot chain guide](u-boot.md) shows what to preserve in the first
        APPEND root=PARTUUID=<partuuid> rootfstype=ext4 rootwait rw console=ttyS2,1500000 console=tty1 panic=0 maxcpus=4 cpufreq.default_governor=powersave
    ```
 
-   Keep `maxcpus=4` and `powersave` until you have checked your [cooling](heat-power.md). Never add `cpufreq.off=1`.
+   Keep `maxcpus=4` ([why](known-issues.md#keep-the-two-big-cores-off)). Keep `powersave` until you have checked your [cooling](heat-power.md), then `schedutil` can replace it. Never add `cpufreq.off=1`.
 5. Make `reboot` halt instead, for the reason [below](#do-not-warm-reboot). Create `/mnt/etc/systemd/system/systemd-reboot.service.d/10-no-warm-reboot.conf`:
 
    ```ini

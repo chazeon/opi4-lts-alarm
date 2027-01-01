@@ -2,14 +2,14 @@
 
 **Do not rely on a metal enclosure as the heatsink without checking that it touches the chips.** In ours, the board shut itself down from heat several times, some of them nearly idle. With the enclosure removed, idle temperature leveled off at about 59 °C in one run, where the enclosed board was still climbing past 70 °C.
 
-After we fitted a thermal pad, idle temperature was 46 to 48 °C and a 20-minute computation on the four A53 cores at 408 MHz reached 60 °C. Higher clocks on those cores and combined CPU and GPU load are untested.
+After we fitted a thermal pad, idle temperature was 46 to 48 °C and a 20-minute computation on the four A53 cores at 408 MHz reached 60 °C. With `schedutil`, 15 minutes at up to 1.416 GHz on the four cores leveled off at about 84 °C, with brief clock reductions by the kernel. Combined CPU and GPU load is untested.
 
 ## What to do
 
 - Fit a heatsink with good contact, or give the board airflow, before loading it.
 - Start with `maxcpus=4 cpufreq.default_governor=powersave`. The Arch kernel otherwise defaults to the `performance` governor.
 - Never use `cpufreq.off=1`; it removes CPU throttling.
-- Watch both sensors. The device tree shuts down at 90 °C.
+- Watch both sensors. The device tree slows the CPU from 82 °C and shuts down at 90 °C.
 
   ```sh
   grep . /sys/class/thermal/thermal_zone*/{type,temp}

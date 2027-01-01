@@ -15,7 +15,7 @@ Notes, patches and package recipes for running Arch Linux ARM with its stock mai
 | HDMI 1080p console and HDMI audio; 720p and 1024x768 test patterns | |
 | GPU (`Mali-T860`, Panfrost); hardware H.264, HEVC, VP8 and VP9 decode | Decode checked with GStreamer on 30 s 1080p clips |
 | Suspend (`s2idle` and `deep`), RTC wake | One cycle each; HDMI picture and active connections unchecked |
-| Four A53 cores at 408 MHz | A72 cores gave wrong results; higher clocks not qualified |
+| Four A53 cores up to 1.416 GHz | A72 cores gave wrong results |
 
 ## Pages
 

@@ -10,7 +10,7 @@ Component reference for the Orange Pi 4 LTS. Status describes the mainline 7.4 t
 | Component | Chip | Linux driver | Status | Notes |
 | --- | --- | --- | --- | --- |
 | SoC | Rockchip RK3399 | n/a | Tested | Boots mainline 7.4 from RAM and from eMMC. |
-| CPU cores | 2x Cortex-A72 + 4x Cortex-A53 | arm64, cpufreq-dt | Tested (partial) | Runs on the four A53 cores at 408 MHz (`maxcpus=4`, `powersave`). The A72 cores returned [wrong results](known-issues.md#keep-the-two-big-cores-off); higher clocks are not qualified. |
+| CPU cores | 2x Cortex-A72 + 4x Cortex-A53 | arm64, cpufreq-dt | Tested (partial) | Four A53 cores tested up to 1.416 GHz (`maxcpus=4`, `schedutil`). The A72 cores returned [wrong results](known-issues.md#keep-the-two-big-cores-off). |
 | GPU | Arm Mali-T860 MP4 | panfrost | Tested (partial) | `glmark2` reports `Mali-T860 (Panfrost)`, score about 170. Desktop use untested. |
 | Video decoder | Rockchip VPU (`rkvdec`, `rk3399-vpu-dec`) | rockchip_vdec, hantro_vpu | Tested | H.264, HEVC, VP8 and VP9 output matched software on 1080p clips. Encoder untested. |
 | 2D engine | Rockchip RGA | rockchip-rga | Untested | Device node enumerates. |

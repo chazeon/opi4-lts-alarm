@@ -19,11 +19,11 @@ Harmless messages:
 
 ## Keep the two big cores off
 
-On the one board tested, the Cortex-A72 cores returned wrong results with no kernel error: 1 of 79 rounds of a `gzip` check at 408 MHz and 20 of 106 at 816 MHz. The four Cortex-A53 cores had no wrong result, including 315 rounds in a 20-minute run at 408 MHz. Keep `maxcpus=4` on the kernel command line. The cause is unknown, and it may be specific to this board or its power supply.
+On the one board tested, the Cortex-A72 cores returned wrong results with no kernel error: 1 of 79 rounds of a `gzip` check at 408 MHz and 20 of 106 at 816 MHz with all six cores loaded, and 23 of 186 at 816 MHz with only the A72 cores loaded. The four Cortex-A53 cores had no wrong result, including 606 rounds in a 15-minute run at up to 1.416 GHz. Keep `maxcpus=4` on the kernel command line. The cause is unknown, and it may be specific to this board or its power supply.
 
 ## Not tested
 
-- A53 clocks above 408 MHz under checked load, and CPU and GPU load together.
+- CPU and GPU load together, and long checked runs.
 - GPU under a desktop, and video playback on screen. A `glmark2` run completed, and H.264, HEVC, VP8 and VP9 hardware decode matched software output on 30-second 1080p clips.
 - HDMI hotplug, and modes above 1080p. Test patterns displayed correctly at 1920x1080, 1280x720 and 1024x768.
 - USB-C data and DisplayPort, USB transfer speed, PCIe.
