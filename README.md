@@ -4,7 +4,7 @@
 
 Notes, patches and package recipes for running Arch Linux ARM with its stock mainline kernel on the Orange Pi 4 LTS (RK3399, UWE5622 Wi-Fi/Bluetooth).
 
-**Read this first.** Everything here comes from one board, and most results are single trials in December 2026. That board overheated in its metal enclosure, and load without it is untested. Read [heat and power](docs/heat-power.md) before leaving yours unattended, and keep a working SD card or other recovery path.
+**Read this first.** Everything here comes from one board, and most results are single trials in December 2026. That board overheated in its metal enclosure until a thermal pad was fitted, and its two A72 cores compute wrong results ([keep them off](docs/known-issues.md#keep-the-two-big-cores-off)). Read [heat and power](docs/heat-power.md) before leaving yours unattended, and keep a working SD card or other recovery path.
 
 | Works (tested) | Limits |
 | --- | --- |
@@ -15,7 +15,7 @@ Notes, patches and package recipes for running Arch Linux ARM with its stock mai
 | HDMI 1080p console and HDMI audio; 720p and 1024x768 test patterns | |
 | GPU (`Mali-T860`, Panfrost); hardware H.264, HEVC, VP8 and VP9 decode | Decode checked with GStreamer on 30 s 1080p clips |
 | Suspend (`s2idle` and `deep`), RTC wake | One cycle each; HDMI picture and active connections unchecked |
-| Four A53 cores at 408 MHz | Six cores and higher clocks not qualified |
+| Four A53 cores at 408 MHz | A72 cores gave wrong results; higher clocks not qualified |
 
 ## Pages
 

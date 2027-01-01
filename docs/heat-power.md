@@ -1,6 +1,8 @@
 # Heat and power
 
-**Do not rely on a metal enclosure as the heatsink without checking that it touches the chips.** In ours, the board shut itself down from heat several times, some of them nearly idle. With the enclosure removed, idle temperature leveled off at about 59 °C in one run, where the enclosed board was still climbing past 70 °C. Load has not been tested without the enclosure.
+**Do not rely on a metal enclosure as the heatsink without checking that it touches the chips.** In ours, the board shut itself down from heat several times, some of them nearly idle. With the enclosure removed, idle temperature leveled off at about 59 °C in one run, where the enclosed board was still climbing past 70 °C.
+
+After we fitted a thermal pad, idle temperature was 46 to 48 °C and a 20-minute computation on the four A53 cores at 408 MHz reached 60 °C. Higher clocks on those cores and combined CPU and GPU load are untested.
 
 ## What to do
 
